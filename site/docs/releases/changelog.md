@@ -11,228 +11,89 @@ List of upcoming and historic changes to the scraper.
 
 ### 0.6.0, 2026-12-22
 
-- Publish signed build provenance for every release artifact. The release
-  workflow now attests the binary archives, the `SHA256SUMS` file and each
-  container image digest through GitHub's native attestations, signed with the
-  workflow's OIDC identity. Consumers can verify an artifact came from this
-  pipeline with `gh attestation verify`, and image attestations are pushed to
-  the registry alongside the image.
-- Update `golang.org/x/net` to v0.64.0, which resolves six vulnerabilities
-  reachable from Harry's own code: excessive CPU consumption in IDNA
-  processing, an HTTP/2 HPACK encoder race, a double flow-control refund,
-  excessive CPU consumption from repeated window changes, acceptance of
-  malformed framing headers, and HTTP/2 memory exhaustion through Trailer
-  headers.
-- Run `govulncheck` in CI. It reports only vulnerabilities whose affected
-  symbols are reachable from this code, covering the Go dependency graph that
-  the Macaron scan does not analyse.
-- Replace the single predefined Macaron policy with a repository policy
-  covering every supply chain property the project currently satisfies. The
-  previous policy verified one check out of eighteen, so it reported a pass
-  while eight unrelated checks failed. Macaron now also resolves direct
-  dependencies, scans on release tags, and publishes its Verification Summary
-  Attestation.
+**HARM — Harry Alert Resolution Manager.** Harry now turns Oracle `ORA-`
+errors into incidents a human owns and closes. Diagnostic events are collected
+from `V$DIAG_ALERT_EXT` in bounded, overlapping windows, stored as immutable
+partitioned evidence, and grouped into persistent incidents that survive
+restarts and retention. Operators acknowledge and resolve them from two
+dedicated Grafana dashboards, with every transition recorded in an append-only
+history. No Grafana plugin or extra service is involved.
 
-- Tell the operator when HARM evidence has expired. Raw diagnostic events are
-  dropped by partition retention while the incident survives, so an incident
-  older than the retention horizon showed an empty Immutable Diagnostic
-  Evidence panel that was indistinguishable from one that never recorded any.
-  The panel now shows a summary row built from the counters the incident kept,
-  including its occurrence count, the window it spanned, and the last recorded
-  message.
-- Add optional `harm.resolvedRetention` to delete resolved incidents once
-  their raw evidence has already expired. It defaults to zero, which never
-  deletes: an incident records who resolved it and when, which is audit
-  evidence in its own right. An incident is removed only when it is resolved,
-  older than the configured duration, and no evidence row still references it,
-  so the dashboards can never be left pointing at a deleted incident.
+A storm of the same fault stays one incident. Faults are told apart by ORA
+code, container, Oracle's problem key and, when Oracle leaves that empty, by
+the first bracketed argument of the message — so `ORA-00600 [kdsgrp1]` and
+`ORA-00600 [ktspgfblk3]` are the different defects they really are. A single
+alert-log entry that reports a cascade opens one incident per error, so an
+`ORA-01653` behind an `ORA-00604` wrapper is not lost. Codes are recorded
+exactly as Oracle wrote them, short forms included.
 
-- Fix the Oracle Current Sessions and Blocking dashboard showing stale or
-  empty session panels after the session census moved to its own interval.
-  Every session panel anchored its rows to the timestamp of the newest
-  scheduled scrape, which was only valid while the census ran on every pass.
-  A pass without a census left the lower half of the dashboard empty until a
-  manual refresh happened to land on one, and Current Blocking Impact silently
-  reported a longest blocked wait of zero instead of the real value. Session
-  rows now follow the newest census that exists, while blocking rows keep
-  following the scrape tick.
+HARM is disabled by default: `V$DIAG_ALERT_EXT` needs a grant that
+least-privilege monitoring users do not have. See
+[HARM Diagnostic Incidents](/docs/configuration/harm).
 
-- Format Oracle SQL for reading in the Top Consumers dashboard. `GV$SQLSTATS`
-  returns a statement as one long line, which the Selected SQL Full Text panel
-  showed verbatim. A new `harry_format_sql` repository function breaks the
-  statement before major clauses and indents its connectives. Formatting is
-  presentation only and never alters the statement: string literals are
-  protected by rewriting only the fragments outside them, so a literal
-  containing `and` or `order by` is left intact, and a statement containing a
-  line comment is returned exactly as Oracle stored it. The unmodified text
-  remains in `oracle_sql_texts.sql_fulltext`. The function is pure and carries
-  no elevated privileges; if it cannot be created the scraper logs a warning
-  and keeps collecting.
+- **Up to eight times fewer session rows.** The full `GV$SESSION` census now
+  runs on its own `performance.sessions.interval` instead of on every scrape.
+  On a measured production repository, 97% of those rows were idle sessions
+  and fewer than 0.1% carried a wait event. Waiting sessions are still sampled
+  every two seconds by the activity collector, per-instance counts still come
+  from the operational collector, and blocking sessions are unchanged, so
+  nothing is lost but the volume.
 
-- Let the HARM incident workflow continue after an acknowledgement. Available
-  actions were offered only while the dashboard was in its initial view step,
-  so acknowledging an incident emptied both action panels and resolving it
-  meant returning to the incident list and re-entering. Resolve is now offered
-  directly after an acknowledgement, while acknowledge is not offered again
-  and a resolved incident offers nothing.
+- **Signed build provenance.** Every release archive, the `SHA256SUMS` file and
+  each container image digest is published with SLSA build provenance signed by
+  the release workflow's identity. Verify any downloaded artifact with:
 
-- Grant the Grafana datasource role its privileges from Harry, through the new
-  `output.postgresql.grafanaRole` setting, instead of relying on a one-time
-  manual step. The HARM schema revokes `EXECUTE` on the acknowledge and resolve
-  functions from `PUBLIC`, and nothing granted it back, so a datasource that
-  was no longer the schema owner could read incidents but failed to action
-  them. Grants are reapplied on every migration, which also covers tables
-  added by a later release. Only the two action functions are granted, by
-  signature, and tables are granted `SELECT` only. The role must already
-  exist; Harry refuses to start if it does not.
+  ```bash
+  gh attestation verify <artifact> \
+    --repo OneClickDBA/harry-performance-scraper
+  ```
 
-- Batch HARM evidence writes. The collection window deliberately overlaps the
-  previous one, so most events in a pass are already stored, and discovering
-  that one statement at a time cost a round trip per duplicate. During an
-  alert-log storm that meant thousands of serialized round trips inside a
-  single transaction. Inserts and incident links now use `pgx.Batch`, and the
-  incident bookkeeping runs only for rows that actually inserted.
-- Report HARM collector runtime telemetry, which was the only scheduler
-  emitting none. Each cycle now records scheduling lag, duration, missed
-  intervals, databases attempted and succeeded, events stored and errors, so
-  HARM appears alongside the other collectors on the runtime dashboards. The
-  cycle is also rescheduled from completion rather than on a fixed ticker, so
-  a fleet-wide pass that outruns the configured interval can no longer queue a
-  catch-up burst across every database.
-- Add a HARM Diagnostic Collection section to the Harry PostgreSQL Repository
-  Health dashboard, between the Dead Connection Detection and Latest Collector
-  State sections. It shows per-database collector state with scan lag against
-  the durable checkpoint, plus the duration of the most recent HARM cycle.
+- **Readable SQL.** The Selected SQL Full Text panel formats `GV$SQLSTATS`
+  one-liners instead of showing them as a single line. Formatting is
+  presentation only: string literals are never altered, and the stored text is
+  untouched.
 
-- Open one HARM incident per Oracle error reported in a diagnostic message
-  instead of only the first. Oracle routinely logs a cascade in a single
-  alert-log entry, such as an `ORA-00604` wrapper around the `ORA-01653` that
-  actually caused it, and the previous behaviour filed the entry under the
-  generic wrapper and discarded the error an operator needed to act on.
-  Evidence now links to incidents many-to-many through the new partitioned
-  `harm_incident_events` table, while the event row remains a faithful copy of
-  what Oracle wrote. `oracle_diagnostic_alert_events.incident_id` still names
-  the first incident of the message, so existing queries keep working and no
-  historical data has to be migrated. Arguments are attributed to the code
-  they follow, so an inner `ORA-00600` argument list is no longer credited to
-  the error that wraps it. At most ten faults are taken from one message.
+- **A least-privilege Grafana role.** The Docker Compose stack provisions a
+  dedicated PostgreSQL role for the datasource instead of reusing the schema
+  owner, and Harry reapplies its grants on every migration through
+  `output.postgresql.grafanaRole`. Existing deployments need
+  [one manual step](/docs/configuration/harm#postgresql-permissions).
 
-- Collect Oracle error codes that are not five digits long. The HARM alert
-  filter required exactly five, so `ORA-600`, `ORA-7445` and every other short
-  form Oracle writes were silently dropped before collection rather than
-  arriving without a code. Codes are now recorded exactly as Oracle wrote
-  them: an alert log containing both `ORA-600` and `ORA-00600` produces two
-  incidents, because the two spellings are not assumed to be one fault.
-- Separate faults that share an ORA code when Oracle leaves `PROBLEM_KEY`
-  null, using a fault signature derived from the first non-empty bracketed
-  argument in the message. `ORA-600 fuck you` and
-  `ORA-600 fuck you [sigsev] [stack]` are now distinct incidents, while a
-  storm of one fault still groups into a single incident until a human
-  resolves it. Only the first argument is used, so volatile addresses and
-  program counters in later arguments do not open an incident per line.
-  `problem_key` keeps Oracle's own value unmodified; the derived value is
-  stored separately in `fault_signature`.
+#### Fixed
 
-- Give the Docker Compose stack a dedicated least-privilege PostgreSQL role
-  for Grafana instead of reusing the Harry schema owner. **Existing
-  repositories need one manual step:** PostgreSQL entrypoint scripts only run
-  on an empty data directory, so run
-  `docker compose exec -T postgres bash
-  /docker-entrypoint-initdb.d/10-harry-grafana-role.sh` once, or the HARM
-  dashboards fail with `role "harry_grafana" does not exist`. The script is
-  idempotent and grants existing tables and functions directly. The owner account is
-  a superuser in that stack, so a dashboard could previously change incident
-  state directly and the `SECURITY DEFINER` design of the HARM action
-  functions had no effect, because the definer and the caller were the same
-  role. Configure the new role with `GRAFANA_DB_USER` and
-  `GRAFANA_DB_PASSWORD`.
-- Include the Oracle problem key in HARM active incident identity.
-  `ORA 600 [kdsgrp1]` and `ORA 600 [ktspgfblk3]` are unrelated defects that
-  share an error number; they previously merged into a single incident that
-  one acknowledgement closed. Error numbers without a problem key group as
-  before. The superseded identity index is dropped and replaced during
-  migration.
-- Retry a HARM occurrence whose active incident was resolved by an operator
-  mid-collection, instead of failing the whole write. The batch previously
-  rolled back, so the diagnostic events were not stored and the scan
-  checkpoint did not advance until the next cycle.
+- A read lock and Oracle cursor leaked when a query returned in the same
+  instant its deadline expired, which permanently prevented Dead Connection
+  Detection from rebuilding that database's connection pool.
+- `RESTART_INTERVAL` replaced the process image from a goroutine, losing
+  buffered telemetry, severing in-flight writes and never releasing PostgreSQL
+  HA leadership. It now shuts down the same way SIGTERM does.
+- Oracle ASH catch-up after a long PostgreSQL outage read every row since the
+  last watermark in one unbounded query. It now replays history in bounded
+  windows.
+- Session panels in Current Sessions and Blocking went blank, and Current
+  Blocking Impact silently reported a longest blocked wait of zero, whenever a
+  scrape pass carried no session census.
+- Resolving an incident while collection was in flight failed the whole write;
+  it is now retried.
+- Six vulnerabilities reachable from Harry's own code, by updating
+  `golang.org/x/net` to v0.64.0.
 
-- Collect the full `GV$SESSION` census on its own
-  `performance.sessions.interval`, which defaults to one minute instead of
-  running on every scrape. The census is demographic data: waiting sessions are
-  already sampled every two seconds by `performance.activity`, and
-  per-instance session counts come from the operational collector. Databases
-  with large connection pools previously wrote millions of idle-session rows
-  per day. Blocking sessions are unaffected and are still collected on every
-  pass. Set `performance.sessions.enabled: false` to disable the census.
-- Fix a read lock and Oracle cursor that leaked when a query returned
-  successfully in the same instant its deadline expired. The metric, SQL,
-  session, blocking-session and SQL execution plan scrapes returned without
-  releasing the lock, which permanently prevented Dead Connection Detection
-  from rebuilding that database's connection pool.
-- Shut down cleanly before honoring `RESTART_INTERVAL`. The periodic restart
-  replaced the process image from a goroutine, severing in-flight PostgreSQL
-  writes and skipping both the buffered telemetry flush and the release of
-  PostgreSQL HA leadership. It now follows the same path as SIGTERM, and
-  reports a failure to resolve the executable instead of panicking.
-- Bound Oracle ASH catch-up to one window per pass. After a long PostgreSQL
-  outage the activity sampler read every ASH row since its last watermark in a
-  single unbounded query. It now replays history in bounded windows using the
-  same scan-window rule as the HARM collector, and advances its watermark only
-  after reading a window completely.
-- Match the zero-result scrape error by sentinel so `ignoreZeroResult` keeps
-  matching once the error has been wrapped or joined. Current behavior is
-  unchanged.
+#### Operational
 
-- Remove the misleading TOTAL footer from HARM Incident Action's immutable
-  diagnostic evidence table.
-- Tint HARM ORA-event rows by the incident's current state (open,
-  acknowledged, or resolved) and leave the Action cell blank for resolved
-  incidents.
-- Give the HARM alert-log collector health table half of the dashboard's top
-  row, with the three incident counters sharing the other half.
-- Compact columns in the HARM incident and ORA-event tables so the Action links
-  are easier to reach, and rename the incident panel to "ONGOING Diagnostic
-  incidents".
-- Label PostgreSQL scrape-batch write logs with the scheduler, or with the
-  collector and database for per-database HARM writes. Clarify that the logged
-  duration measures collection time, not PostgreSQL write time.
-- Remove misleading numeric TOTAL footers and `con_id` columns from the HARM
-  incident and ORA-event tables. Add a prominent rightmost Action link for
-  incident investigation, with resolved incidents labeled as history views.
-- Shorten PostgreSQL write-summary logs by omitting zero-valued sample and
-  error counters; retain duration and show nonzero errors even without samples.
-- Hide HARM Incident Action acknowledge, resolve, and confirmation links when
-  the selected incident does not exist or is no longer in an actionable state.
-- Add optional HARM (Harry Alert Resolution Manager) diagnostic incident
-  management. Collect bounded incremental ORA events from
-  `V$DIAG_ALERT_EXT` every two minutes, preserve immutable partitioned evidence,
-  group repeated events into persistent incidents, retain audited lifecycle
-  transitions, and expose deliberate idempotent acknowledge/resolve functions.
-  Provision two isolated HARM dashboards plus one Grafana alert instance per
-  unresolved incident; no performance or operational dashboard is changed.
-  Require testing or explicitly granting `SELECT` on
-  `SYS.V_$DIAG_ALERT_EXT`; make the container grant script stop on SQL*Plus
-  errors instead of silently continuing. Use an explicit dashboard query value
-  for "All databases" so empty unresolved-incident views remain compatible
-  across Grafana versions.
-- Provision Harry and HARM dashboards into their corresponding Grafana folders
-  instead of leaving them in the General dashboard folder.
-
-- Remove the inherited Oracle alert-log JSON file exporter and its ambiguous
-  `log.destination`, `log.interval`, `log.disable`, and `log.perDatabaseFiles`
-  settings. The `log` section now controls only Harry process log level and
+- HARM reports collector runtime telemetry like every other scheduler, with a
+  dedicated section on the Repository Health dashboard showing per-database
+  scan lag against the durable checkpoint.
+- Optional `harm.resolvedRetention` deletes resolved incidents once their raw
+  evidence has expired. It defaults to never deleting, because an incident
+  records who resolved it and when.
+- Diagnostic evidence writes are batched, so an alert-log storm no longer costs
+  a round trip per already-stored event.
+- The PostgreSQL integration suite runs in CI, and `govulncheck` reports
+  vulnerabilities that are actually reachable from this code.
+- Removed the inherited Oracle alert-log JSON file exporter and its
+  `log.destination`, `log.interval`, `log.disable` and `log.perDatabaseFiles`
+  settings. The `log` section now controls only Harry's own log level and
   format.
-- Expand the Harry PostgreSQL Repository Health dashboard with separate
-  `pg_stat_statements` rankings for worst individual execution, worst
-  repeatable average, and highest cumulative read workload. Add per-call row,
-  physical-read, and temporary-write indicators; compact current lock waits;
-  and remove low-value connection-state, database-workload, and largest-index
-  panels.
-- Make repository table health useful on both PostgreSQL primaries and Patroni
-  replicas. Use partition-leaf catalog estimates and physical allocation,
-  identify the queried repository role, and label dead-row and maintenance
-  timestamps as node-local statistics that are not replayed to replicas.
 
 ### 0.5.0, 2026-10-26
 
