@@ -1,6 +1,7 @@
 ---
 title: Grafana Dashboards
 sidebar_position: 4
+description: "Explore Harry's Grafana dashboards for Oracle Database performance history, including SQL, sessions, waits, and blocking, backed by PostgreSQL."
 ---
 
 # Grafana Dashboards

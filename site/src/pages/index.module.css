@@ -426,6 +426,93 @@
   font-size: 0.63rem;
 }
 
+.investigations {
+  padding: 2.5rem 0;
+  background: #fff;
+  color: #20262d;
+}
+
+.investigations h2 {
+  margin-bottom: 0.6rem;
+  font-size: 1.65rem;
+}
+
+.investigationIntro {
+  margin-bottom: 1.5rem;
+  color: #67717b;
+}
+
+.investigationGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.investigationCard {
+  padding: 1.5rem;
+  border: 1px solid #d8dce0;
+  border-radius: 8px;
+  background: #fbfaf8;
+}
+
+.investigationCard h3 {
+  margin: 0 0 0.8rem;
+  font-size: 1.1rem;
+}
+
+.investigationCard a {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 0.65rem;
+  align-items: center;
+  color: #6b0808;
+}
+
+.investigationCard a svg {
+  flex-shrink: 0;
+}
+
+.investigationCard a:hover {
+  text-decoration: underline;
+}
+
+.investigationCard a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.investigationCard p {
+  margin-bottom: 0;
+  color: #67717b;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+[data-theme='dark'] .investigations {
+  background: #171a1f;
+  color: #f0f2f3;
+}
+
+[data-theme='dark'] .investigationCard {
+  border-color: #3a424a;
+  background: #22272e;
+}
+
+[data-theme='dark'] .investigationCard a {
+  color: #ff8585;
+}
+
+[data-theme='dark'] .investigationIntro,
+[data-theme='dark'] .investigationCard p {
+  color: #adb5bd;
+}
+
+@media screen and (max-width: 900px) {
+  .investigationGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ctaSection {
   padding: 1.2rem 0 3rem;
   background: #fff;

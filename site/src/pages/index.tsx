@@ -225,6 +225,53 @@ function DocumentationCta() {
   );
 }
 
+const investigationGuides = [
+  {
+    title: 'Explore workload history',
+    description:
+      'See how session sampling preserves database activity for later investigation, without querying ASH.',
+    to: '/use-cases/workload-visibility-without-ash',
+  },
+  {
+    title: 'Follow a spike to its SQL',
+    description:
+      'Move from a change in database activity to the responsible SQL, execution statistics, and captured plan.',
+    to: '/use-cases/from-spike-to-sql',
+  },
+  {
+    title: 'Detect stale collection',
+    description:
+      'Understand how Harry exposes ingestion failures before missing performance history becomes an investigation problem.',
+    to: '/use-cases/harry-monitoring-and-alerting',
+  },
+];
+
+function InvestigationGuides() {
+  return (
+    <section className={styles.investigations} aria-labelledby="investigation-heading">
+      <div className="container">
+        <Heading as="h2" id="investigation-heading">Investigate with Harry</Heading>
+        <p className={styles.investigationIntro}>
+          Follow practical workflows using Harry's collected performance history.
+        </p>
+        <div className={styles.investigationGrid}>
+          {investigationGuides.map(({title, description, to}) => (
+            <article className={styles.investigationCard} key={to}>
+              <Heading as="h3">
+                <Link to={to}>
+                  {title}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </Heading>
+              <p>{description}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SponsorCta() {
   return (
     <section className={styles.supportSection}>
@@ -270,6 +317,7 @@ export default function Home(): ReactNode {
       <HomepageHeader />
       <main>
         <ArchitectureDiagram />
+        <InvestigationGuides />
         <HomepageFeatures />
         <SponsorCta />
         <DocumentationCta />

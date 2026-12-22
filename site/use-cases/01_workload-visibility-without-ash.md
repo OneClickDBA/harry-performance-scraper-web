@@ -1,6 +1,7 @@
 ---
 title: "Workload visibility without ASH"
 sidebar_position: 1
+description: "Investigate workload activity using Harry's session-sampled history for Oracle Database, with Grafana dashboards and PostgreSQL storage, without querying ASH."
 ---
 
 import comparison01 from '@site/static/img/use-cases/workload-visibility-without-ash/comparison_vs_OEM_01.png';

@@ -93,6 +93,10 @@ const config: Config = {
       {
         redirects : [
           {
+            from : '/docs/configuration/alert-logs',
+            to : '/docs/configuration/harm',
+          },
+          {
             from : '/use-cases/euoc-article',
             to : '/engineering/open-source-oracle-performance-history',
           },
