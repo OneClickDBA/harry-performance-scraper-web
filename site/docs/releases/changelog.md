@@ -9,6 +9,30 @@ List of upcoming and historic changes to the scraper.
 
 ### Unreleased
 
+### 0.6.0, 2026-12-22
+
+- Publish signed build provenance for every release artifact. The release
+  workflow now attests the binary archives, the `SHA256SUMS` file and each
+  container image digest through GitHub's native attestations, signed with the
+  workflow's OIDC identity. Consumers can verify an artifact came from this
+  pipeline with `gh attestation verify`, and image attestations are pushed to
+  the registry alongside the image.
+- Update `golang.org/x/net` to v0.64.0, which resolves six vulnerabilities
+  reachable from Harry's own code: excessive CPU consumption in IDNA
+  processing, an HTTP/2 HPACK encoder race, a double flow-control refund,
+  excessive CPU consumption from repeated window changes, acceptance of
+  malformed framing headers, and HTTP/2 memory exhaustion through Trailer
+  headers.
+- Run `govulncheck` in CI. It reports only vulnerabilities whose affected
+  symbols are reachable from this code, covering the Go dependency graph that
+  the Macaron scan does not analyse.
+- Replace the single predefined Macaron policy with a repository policy
+  covering every supply chain property the project currently satisfies. The
+  previous policy verified one check out of eighteen, so it reported a pass
+  while eight unrelated checks failed. Macaron now also resolves direct
+  dependencies, scans on release tags, and publishes its Verification Summary
+  Attestation.
+
 - Tell the operator when HARM evidence has expired. Raw diagnostic events are
   dropped by partition retention while the incident survives, so an incident
   older than the retention horizon showed an empty Immutable Diagnostic
