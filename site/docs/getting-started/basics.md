@@ -56,7 +56,6 @@ grant select on sys.gv_$archive_dest to scraperuser;
 grant select on sys.gv_$archive_dest_status to scraperuser;
 grant select on sys.v_$dataguard_stats to scraperuser;
 grant select on sys.gv_$dataguard_process to scraperuser;
-grant select on sys.v_$diag_alert_ext to scraperuser; -- for alert logs only
 ```
 
 Additional permissions may be required for user-defined metrics, depending on
@@ -159,9 +158,6 @@ output:
 log:
   level: info
   format: logfmt
-  destination: /var/log/harry/alert.log
-  interval: 15s
-  disable: 1
 
 web:
   listenAddresses: [':9161']

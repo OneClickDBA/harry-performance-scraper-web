@@ -46,7 +46,6 @@ queried by SQL-backed Grafana dashboards.
   - Current Sessions and Blocking
   - Oracle Operational Overview
 - Provisioned starter Grafana alerts backed directly by PostgreSQL.
-- Oracle alert log export to JSON files.
 - Oracle wallet, external authentication, OCI Vault, Azure Vault, and HashiCorp
   Vault credential integrations inherited from the upstream codebase.
 - Builds with either `godror` and Oracle Instant Client, or the no-CGO `go-ora`

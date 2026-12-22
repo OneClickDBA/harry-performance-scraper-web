@@ -16,7 +16,9 @@ state rules run once per minute in the `Oracle operational alerts` group.
 Repository-ingestion rules run every five minutes in the
 `Harry repository ingestion alerts` group. Runtime-pressure rules run every
 minute in the `Harry runtime pressure alerts` group. Data Guard rules run every
-minute in the `Oracle Data Guard alerts` group. A rule creates one alert
+minute in the `Oracle Data Guard alerts` group. HARM unresolved incidents run
+every minute in their own `HARM persistent Oracle diagnostic incidents` group.
+A rule creates one alert
 instance
 for each returned Oracle database, tablespace, resource, or ASM diskgroup.
 
@@ -43,6 +45,7 @@ and notification requirements before treating them as production policy.
 | Harry repository ingestion accounting is stale | No accounting flush for more than 15 minutes | 5 minutes | Critical |
 | Harry SQL sample ingestion dropped sharply | Previous complete UTC day is below 20% of the prior seven-day average | 15 minutes | Warning |
 | Harry repository ingestion increased sharply | Previous complete UTC day exceeds three times the prior seven-day average | 15 minutes | Warning |
+| HARM unresolved Oracle diagnostic incident | A persistent HARM incident is OPEN or ACKNOWLEDGED | Immediate | Critical |
 
 Grafana evaluates thresholds with a strict `greater than` comparison. A value
 equal to the threshold is not yet firing.
@@ -186,6 +189,42 @@ select * from oracle_latest_dataguard_destination_samples;
 select * from oracle_latest_dataguard_lag_samples;
 select * from oracle_latest_dataguard_process_samples;
 ```
+
+## HARM Unresolved Oracle Diagnostic Incident
+
+This rule is provisioned in a separate HARM Grafana folder and returns one
+alert instance per incident whose state is `OPEN` or `ACKNOWLEDGED`. It has no
+time-window expiry and no pending delay. The incident ID, source database,
+instance, container ID, and normalized ORA code are stable labels; occurrence
+count, timestamps, state, and raw message text are intentionally not labels.
+
+```sql
+select
+    incident_id,
+    source_database,
+    inst_id,
+    con_id,
+    ora_code,
+    state,
+    first_seen_at,
+    last_seen_at,
+    occurrence_count
+from harm_incidents
+where state in ('OPEN', 'ACKNOWLEDGED')
+order by last_seen_at desc;
+```
+
+Open the **HARM - Oracle Diagnostic Incidents** dashboard, review every raw
+event associated with the incident, correlate it with Oracle and host logs,
+and correct the underlying fault. Acknowledge records that a trusted operator
+has seen the incident but deliberately does not clear the alert. Resolve it
+only after investigation; the separate action dashboard requires an explicit
+confirmation and preserves transition history.
+
+If the rule reports a datasource error, do not interpret that as resolution.
+Check PostgreSQL, Grafana, and the HARM collector status in
+`oracle_latest_scrape_status`. Complete Oracle outages can prevent the SQL
+collector from reading new diagnostic events until connectivity returns.
 
 ## Runtime Pressure Alerts
 

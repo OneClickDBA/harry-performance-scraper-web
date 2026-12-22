@@ -20,7 +20,7 @@ The runtime flow is:
   `output.postgresql.autoMigrate` is enabled.
 - Open Oracle connection pools for each configured source database.
 - Start scheduled native collectors for SQL, cached cursor plans, sessions,
-  blocking, DAH, and alert logs, plus any configured additional metrics.
+  blocking, and DAH, plus any configured additional metrics.
 
 Generic TOML/YAML metrics are written to `oracle_metric_samples`. Performance
 collectors write to dedicated tables such as `oracle_sql_samples`,

@@ -45,6 +45,12 @@ const config: Config = {
     [
       'classic',
       {
+        // No posts are published through the classic blog plugin.
+        blog : false,
+        sitemap : {
+          changefreq : null,
+          priority : null,
+        },
         docs : {
           sidebarPath : './sidebars.ts',
           // Please change this to your repo.

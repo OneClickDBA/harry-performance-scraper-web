@@ -20,20 +20,45 @@ The Docker Compose test stack provisions the datasource automatically from:
 docker-compose/grafana/datasources/datasources.yaml
 ```
 
-Dashboard JSON files are stored in:
+Dashboard JSON files are grouped by Grafana folder in:
 
 ```text
-docker-compose/grafana/dashboards/
+docker-compose/grafana/dashboards/harry/
+docker-compose/grafana/dashboards/harm/
 ```
 
 ## Included Dashboards
+
+### HARM - Oracle Diagnostic Incidents
+
+Files:
+
+```text
+docker-compose/grafana/dashboards/harm/harm-oracle-diagnostic-incidents.json
+docker-compose/grafana/dashboards/harm/harm-incident-action.json
+```
+
+Purpose:
+
+- Persistent OPEN, ACKNOWLEDGED, and RESOLVED Oracle diagnostic incidents.
+- Immutable ORA evidence collected from `V$DIAG_ALERT_EXT`.
+- Fleet-wide recent errors by database and Oracle instance.
+- Alert-log collector health, including query failures and stale collection.
+- Deliberate two-step acknowledge and resolve operations with transition
+  history.
+
+HARM is intentionally isolated from DAH, SQL Top Consumers, Current Sessions
+and Blocking, and Operational Overview. The incident console is read-oriented;
+its drilldown opens a separate action dashboard with auto-refresh disabled.
+See [HARM Diagnostic Incidents](../configuration/harm.md) for security,
+permissions, RAC coverage, and lifecycle behavior.
 
 ### Oracle Alerting Overview
 
 File:
 
 ```text
-docker-compose/grafana/dashboards/oracle-alerting-overview.json
+docker-compose/grafana/dashboards/harry/oracle-alerting-overview.json
 ```
 
 Purpose:
@@ -70,7 +95,7 @@ image to open it at full resolution._
 File:
 
 ```text
-docker-compose/grafana/dashboards/oracle-operational-overview.json
+docker-compose/grafana/dashboards/harry/oracle-operational-overview.json
 ```
 
 Purpose:
@@ -125,7 +150,7 @@ image to open it at full resolution._
 File:
 
 ```text
-docker-compose/grafana/dashboards/database-activity-history.json
+docker-compose/grafana/dashboards/harry/database-activity-history.json
 ```
 
 Purpose:
@@ -168,7 +193,7 @@ responsibility for verifying Diagnostics Pack licensing.
 File:
 
 ```text
-docker-compose/grafana/dashboards/oracle-sql-top-consumers.json
+docker-compose/grafana/dashboards/harry/oracle-sql-top-consumers.json
 ```
 
 Purpose:
@@ -243,7 +268,7 @@ image to open it at full resolution._
 File:
 
 ```text
-docker-compose/grafana/dashboards/oracle-sessions-and-blocking.json
+docker-compose/grafana/dashboards/harry/oracle-sessions-and-blocking.json
 ```
 
 Purpose:
@@ -314,7 +339,7 @@ the image to open it at full resolution._
 File:
 
 ```text
-docker-compose/grafana/dashboards/harry-postgresql-repository-health.json
+docker-compose/grafana/dashboards/harry/harry-postgresql-repository-health.json
 ```
 
 Purpose:
@@ -335,10 +360,16 @@ Purpose:
   aggregate activity-cycle pressure.
 - Fleet-wide Dead Connection Detection queue size, per-target quarantine and
   recovery state, probe attempts, duration, and latest failure.
-- PostgreSQL cache efficiency, workload counters, table maintenance, dead rows,
-  sessions, long-running queries, and lock waits.
-- Current Grafana repository sessions and optional historical ranking of reads
-  against Harry tables.
+- PostgreSQL cache efficiency, partition-leaf catalog estimates, local table
+  maintenance context, active long-running queries, and compact lock-wait
+  visibility. Maintenance counters are explicitly identified as node-local
+  because primary write and autovacuum statistics are not replayed to a
+  Patroni replica.
+- Current Grafana repository sessions and optional `pg_stat_statements`
+  analysis of Harry repository reads. Separate rankings expose the slowest
+  individual execution, the slowest repeatable average, and the highest
+  cumulative workload, including rows, physical reads, and temporary writes
+  per call.
 
 Harry records successful PostgreSQL writes in the partitioned
 `harry_repository_daily_ingest` table. It keeps one row per UTC day and source
@@ -412,6 +443,17 @@ the extension, and the **Query History** panel reports whether it is available.
 `pg_stat_statements` does not retain `application_name`; use a dedicated Grafana
 PostgreSQL role when historical Grafana-only attribution is required. Current
 Grafana sessions are identified from `pg_stat_activity`.
+
+The three historical rankings are cumulative since `pg_stat_statements` was
+last reset and are local to the PostgreSQL server queried by Grafana; they do
+not follow the dashboard time range and are not replayed between Patroni
+members. **Slowest Individual Repository Reads** ranks each normalized query's
+worst completed execution. **Slowest Repeatable Repository Reads** ranks mean
+execution time after at least three calls. **Highest Total Repository Read
+Workload** identifies sustained cumulative pressure. Queries cancelled by a
+Grafana timeout are not guaranteed to enter completed-statement statistics;
+use **Current Long-Running Repository Queries** while they are active and
+PostgreSQL logs when investigating cancelled executions.
 
 PostgreSQL core statistics do not expose host CPU consumption. Use the
 platform's host-monitoring integration when CPU, memory, filesystem latency, or
@@ -493,7 +535,8 @@ If you are not using the Compose provisioning files:
 1. Create a Grafana PostgreSQL datasource.
 2. Set its UID to `PostgreSQL`, or edit the dashboard JSON files to match your
    datasource UID.
-3. Import the JSON dashboards from `docker-compose/grafana/dashboards/`.
+3. Import the JSON dashboards from both directories under
+   `docker-compose/grafana/dashboards/`.
 
 ## Required Data
 

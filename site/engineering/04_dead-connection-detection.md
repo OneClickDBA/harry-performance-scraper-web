@@ -80,7 +80,7 @@ This creates one clear ownership rule:
 > Normal collectors detect connectivity failure and quarantine the target.
 > Only DCD can reconstruct its session and warm its connection pool.
 
-Activity, performance, operational, additional-metric, and alert-log collectors
+Activity, performance, operational, and additional-metric collectors
 skip quarantined or probing targets. They continue processing every active
 database. Recovery work can no longer appear independently in several
 collector paths.

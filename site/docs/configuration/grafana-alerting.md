@@ -18,10 +18,16 @@ from:
 docker-compose/grafana/alerting/oracle-operational-alerts.yaml
 ```
 
+When HARM is enabled, the same provisioning file includes a separate
+`HARM persistent Oracle diagnostic incidents` rule group and Grafana folder.
+It creates one alert instance per unresolved HARM incident. OPEN and
+ACKNOWLEDGED incidents remain firing; only explicit HARM resolution removes an
+incident from the query and returns that alert instance to Normal.
+
 The global Oracle Alerting Overview dashboard is provisioned from:
 
 ```text
-docker-compose/grafana/dashboards/oracle-alerting-overview.json
+docker-compose/grafana/dashboards/harry/oracle-alerting-overview.json
 ```
 
 It has no database variable. Its Alert list panels show Grafana's current
@@ -115,6 +121,26 @@ GRANT SELECT ON oracle_latest_dataguard_process_samples TO grafana;
 Do not give the Grafana datasource account schema ownership or write
 privileges. Configure PostgreSQL default privileges when future tables should
 be readable automatically by the same role.
+
+HARM operator actions are the exception to a purely read-only datasource: the
+account still receives no table `INSERT`, `UPDATE`, or `DELETE`, but it needs
+`EXECUTE` on two constrained functions:
+
+```sql
+GRANT SELECT ON oracle_diagnostic_alert_events TO grafana;
+GRANT SELECT ON harm_incidents TO grafana;
+GRANT SELECT ON harm_incident_history TO grafana;
+GRANT EXECUTE ON FUNCTION harm_acknowledge_incident(bigint, bigint, text, text) TO grafana;
+GRANT EXECUTE ON FUNCTION harm_resolve_incident(bigint, bigint, text, text) TO grafana;
+```
+
+The functions are `SECURITY DEFINER`, validate an exact confirmation token,
+lock the selected incident, update state and append audit history atomically,
+and are idempotent on page reload. `PUBLIC` execution is revoked by Harry's
+migration. The datasource role has indirect, narrowly scoped mutation ability
+through these functions; describing it as fully read-only would be incorrect.
+See [HARM Diagnostic Incidents](./harm.md) for the mandatory trusted-operator
+boundary.
 
 ## No-Data And Error Behavior
 

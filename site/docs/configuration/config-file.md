@@ -37,11 +37,21 @@ operational:
   interval: 1m
   queryTimeout: 10s
 
+harm:
+  enabled: false
+  interval: 2m
+  queryTimeout: 10s
+  initialLookback: 15m
+  overlap: 5m
+
 performance:
   activity:
     source: session
     interval: 2s
     queryTimeout: 2s
+  sessions:
+    enabled: true
+    interval: 2m
   sqlPlans:
     enabled: true
     interval: 2m
@@ -64,9 +74,6 @@ output:
 log:
   level: info
   format: logfmt
-  destination: /var/log/harry/alert.log
-  interval: 15s
-  disable: 1
 
 web:
   listenAddresses: [':9161']
@@ -180,6 +187,37 @@ An enrichment failure leaves the existing database-status, instance,
 system-counter, and tablespace samples available with nullable enrichment
 fields and is reported under its own collector status.
 
+## HARM Diagnostic Incident Configuration
+
+HARM (Harry Alert Resolution Manager) is optional and disabled by default:
+
+```yaml
+harm:
+  enabled: false
+  interval: 2m
+  queryTimeout: 10s
+  initialLookback: 15m
+  overlap: 5m
+```
+
+- `enabled`: Collect ORA diagnostic events from `V$DIAG_ALERT_EXT`. Defaults
+  to `false`.
+- `interval`: Fixed interval between serialized fleet-wide collection passes.
+  Defaults to `2m`.
+- `queryTimeout`: Timeout for one database's diagnostic query. Defaults to
+  `10s`.
+- `initialLookback`: Bounded history read when no durable checkpoint exists.
+  Defaults to `15m`; enabling HARM does not import the complete retained alert
+  log.
+- `overlap`: History re-read before the durable checkpoint. Defaults to `5m`.
+  PostgreSQL event identity removes duplicates caused by the overlap.
+
+The collector is independent of performance and operational collection. It
+queries configured, reachable databases one at a time and advances each
+database checkpoint only in the same PostgreSQL transaction that persists the
+events and incident changes. See [HARM Diagnostic Incidents](./harm.md) before
+enabling the collector or its operator actions.
+
 ## Native Performance Configuration
 
 :::warning  
@@ -194,6 +232,9 @@ performance:
     source: session
     interval: 2s
     queryTimeout: 2s
+  sessions:
+    enabled: true
+    interval: 2m
   sqlPlans:
     enabled: true
     interval: 2m
@@ -212,6 +253,22 @@ Setting `source: ash` makes the scraper query
 `GV$ACTIVE_SESSION_HISTORY`. The setting is never enabled automatically from
 `CONTROL_MANAGEMENT_PACK_ACCESS`, because an enabled database feature does not
 establish that a deployment owns the corresponding license.
+
+The `sessions` collector records a full `GV$SESSION` census, including idle
+sessions. It answers who is connected, from where, and since when, broken down
+by user, program, machine and service. It is not the source of waiting-session
+analysis: `performance.activity` samples running and waiting sessions far more
+often, and the operational collector records per-instance session counts.
+
+- `enabled`: Enable the session census. Defaults to `true`.
+- `interval`: Minimum interval between census passes for each source database.
+  Defaults to `1m`.
+
+Most rows a census produces describe idle sessions, so a database with a large
+connection pool can write millions of rows per day at a short interval. Raise
+`interval` to `5m` or more when session demographics change slowly and
+repository growth matters. Blocked sessions are collected separately on every
+scrape and are not affected by this setting.
 
 The `sqlPlans` collector reads cached cursor plans from `GV$SQL_PLAN`; it does
 not run `EXPLAIN PLAN` and does not require `STATISTICS_LEVEL=ALL`.
@@ -307,15 +364,10 @@ output:
 
 ## Logging
 
-The `log` section configures process logs and optional alert-log export.
+The `log` section configures Harry's process logs.
 
 - `level`: `debug`, `info`, `warn`, or `error`. Defaults to `info`.
 - `format`: `logfmt` or `json`. Defaults to `logfmt`.
-- `destination`: Alert log output file path. Defaults to `/log/alert.log`.
-- `interval`: Alert log polling interval. Defaults to `15s`.
-- `disable`: Set to `1` to disable alert-log export. Defaults to `0`.
-- `perDatabaseFiles`: Write alert logs to per-database files. Defaults to
-  `false`.
 
 ## Web Listener
 

@@ -36,12 +36,6 @@ This is the simpler option for operational deployments:
 GRANT SELECT_CATALOG_ROLE TO monitoring_user;
 ```
 
-To collect alert logs, also grant:
-
-```sql
-GRANT SELECT ON sys.v_$diag_alert_ext TO monitoring_user;
-```
-
 ### Explicit Object Grants
 
 Use these grants instead of `SELECT_CATALOG_ROLE` when a least-privilege setup is
@@ -84,6 +78,9 @@ GRANT SELECT ON sys.gv_$archive_dest TO monitoring_user;
 GRANT SELECT ON sys.gv_$archive_dest_status TO monitoring_user;
 GRANT SELECT ON sys.v_$dataguard_stats TO monitoring_user;
 GRANT SELECT ON sys.gv_$dataguard_process TO monitoring_user;
+
+-- Optional HARM diagnostic incident collection
+GRANT SELECT ON sys.v_$diag_alert_ext TO monitoring_user;
 ```
 
 The operational grants cover database and instance state, session and process
@@ -106,13 +103,21 @@ configured login with `ORA-01033` cannot provide standby-side lag or recovery
 process data; primary-side destination health remains available from a
 configured primary database.
 
-To collect alert logs, also grant:
+Additional permissions may be required for user-defined metric queries.
+
+The HARM grant is required only when `harm.enabled: true`. Do not assume that
+`SELECT_CATALOG_ROLE` exposes this dynamic performance view: behavior can vary
+by Oracle release and container context. Test the exact monitoring account
+before rollout:
 
 ```sql
-GRANT SELECT ON sys.v_$diag_alert_ext TO monitoring_user;
+SELECT COUNT(*) FROM v$diag_alert_ext WHERE 1 = 0;
 ```
 
-Additional permissions may be required for user-defined metric queries.
+Use the explicit `SYS.V_$DIAG_ALERT_EXT` object grant when that test returns
+`ORA-00942` or when using the least-privilege model. Apply the grant manually
+to existing databases; container initialization scripts run only when their
+database storage is first created.
 
 ### Optional Oracle ASH Grant
 

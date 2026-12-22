@@ -1,1 +1,5 @@
 /docs/
+/curl_get_google_searchconsole.sh
+/.venv-search-console/
+/search-console-reports/
+__pycache__/

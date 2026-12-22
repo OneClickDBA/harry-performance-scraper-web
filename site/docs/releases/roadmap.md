@@ -18,7 +18,6 @@ high-cardinality for Prometheus:
 - Add Temp, PGA, and object hotspot collectors and dashboards.
 - Improve PostgreSQL partitioning and retention operations.
 - Add more operational documentation for real server installs.
-- Improve alert log collection and dashboarding.
 - Provide additional pre-built Grafana dashboards.
 
 Bounded operational measurements can use optional files listed under

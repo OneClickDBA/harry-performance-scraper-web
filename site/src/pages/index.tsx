@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
+import Head from '@docusaurus/Head';
 import Heading from '@theme/Heading';
 import {
   ArrowRight,
@@ -48,8 +49,9 @@ function HomepageHeader() {
           </p>
           <Heading as="h2">Collect once. Investigate from anywhere.</Heading>
           <p className={styles.heroDescription}>
-            Store SQL, sessions, waits, blocking and ASH samples in PostgreSQL,
-            then visualize with Grafana or query directly with SQL.
+            Open-source performance monitoring for Oracle Database with PostgreSQL and
+            Grafana. Preserve SQL statistics, sessions, waits, and blocking
+            history to investigate incidents after they happen.
           </p>
           <div className={styles.heroActions}>
             <a
@@ -250,7 +252,21 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title="Harry - Performance Scraper for Oracle Database"
-      description="Open performance data pipeline for Oracle databases. Collect once. Investigate from anywhere.">
+      description="Harry provides open-source performance monitoring for Oracle Database using PostgreSQL and Grafana. Investigate SQL, waits, sessions, and blocking history.">
+      <Head>
+        <title>Harry - Performance Scraper for Oracle Database</title>
+        <meta property="og:title" content="Harry - Performance Scraper for Oracle Database" />
+        <meta property="og:site_name" content="Harry" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'Harry',
+            alternateName: 'Harry Performance Scraper for Oracle Database',
+            url: 'https://harryperformance.com/',
+          })}
+        </script>
+      </Head>
       <HomepageHeader />
       <main>
         <ArchitectureDiagram />

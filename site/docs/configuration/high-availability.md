@@ -50,7 +50,7 @@ Before acquiring leadership, a standby:
 - does not open Oracle connection pools;
 - does not create the normal PostgreSQL write pool;
 - does not migrate or clean PostgreSQL storage;
-- does not collect performance, operational, additional, or alert-log data.
+- does not collect performance, operational, or additional-metric data.
 
 The active instance holds the advisory lock on a dedicated PostgreSQL session.
 That connection is never returned to the write pool. Harry also verifies on
