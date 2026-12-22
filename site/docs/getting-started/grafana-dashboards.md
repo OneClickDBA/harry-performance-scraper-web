@@ -10,9 +10,9 @@ Grafana reads the PostgreSQL storage database directly. Configure a PostgreSQL
 datasource that points at the same database used by the scraper.
 
 :::tip Explore the dashboards
-Open the public [Harry live demo](https://demo.harryperformance.com) to use the
-included dashboards with a running dataset before installing them. No account
-is required.
+See [Harry's live demo for Oracle Database](./live-demo.md) for the available
+dashboards and suggested investigations, then open the interactive Grafana
+environment. No account is required.
 :::
 
 The Docker Compose test stack provisions the datasource automatically from:

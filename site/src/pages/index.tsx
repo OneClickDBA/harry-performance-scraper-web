@@ -196,6 +196,11 @@ function ArchitectureDiagram() {
             </figure>
           </a>
         </div>
+        <p className="margin-top--md margin-bottom--none">
+          <Link to="/docs/getting-started/live-demo">
+            Explore the dashboards and investigations in Harry's live demo for Oracle Database
+          </Link>
+        </p>
       </div>
     </section>
   );

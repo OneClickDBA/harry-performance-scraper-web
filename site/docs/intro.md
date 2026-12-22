@@ -60,10 +60,10 @@ Enabling it requires that **YOU verify your Oracle Diagnostics Pack licensing**.
 
 ### Live Demo
 
-Explore Harry's dashboards using the public, interactive
-[Grafana demo](https://demo.harryperformance.com). No account is required.  
-See [Live Demo](./getting-started/live-demo.md) for the available dashboards
-and usage notes.
+Explore SQL, waits, sessions, and blocking history in
+[Harry's live demo for Oracle Database](./getting-started/live-demo.md).
+The demo guide introduces the Grafana dashboards and suggests investigations
+to try. No account or local installation is required.
 
 ## PostgreSQL Tables
 
