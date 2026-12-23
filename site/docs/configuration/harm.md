@@ -93,7 +93,7 @@ inner `ORA-00600` is never credited to the `ORA-00603` that wraps it.
 
 ADR does not fill `PROBLEM_KEY` for every alert-log line, so Harry also derives
 a fault signature from the first non-empty bracketed argument in the message.
-`ORA-600 fuck you` and `ORA-600 fuck you [sigsev] [stack]` are therefore
+`ORA-600 whaever` and `ORA-600 whatever [sigsev] [stack]` are therefore
 separate incidents. Only the first argument is used, which is how Oracle builds
 `PROBLEM_KEY` itself: later arguments carry volatile values such as addresses
 and program counters that differ between occurrences of one defect, and
